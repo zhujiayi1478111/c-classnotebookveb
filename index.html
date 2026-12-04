@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>笔记 · 多端同步 · 点击复制 · 夜间模式</title>
+  <!-- 用 Emoji 作为图标，消除 404 报错 -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📓</text></svg>">
+  
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:opsz@14..32&display=swap" rel="stylesheet">
@@ -143,20 +146,15 @@
       font-size: 0.9rem;
       font-weight: 500;
       font-family: inherit;
-      cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 0.5rem;
       box-shadow: 0 1px 3px rgba(0,0,0,0.04);
-      transition: all 0.2s ease;
     }
 
-    .theme-toggle:hover {
-      background: var(--btn-hover-bg);
-      border-color: var(--btn-hover-border);
-    }
+    .theme-toggle { cursor: pointer; transition: all 0.2s ease; }
+    .theme-toggle:hover { background: var(--btn-hover-bg); border-color: var(--btn-hover-border); }
 
-    /* 同步状态指示器 */
     .status-btn { cursor: default; }
     .status-dot {
       width: 8px;
@@ -347,7 +345,6 @@
     .add-btn:active { transform: scale(0.98); }
 
     .card.dynamic { border-left: 3px solid var(--border-code-hover); }
-    .card.dynamic h2 { justify-content: space-between; }
 
     .remove-card {
       background: none;
@@ -360,6 +357,7 @@
       transition: all 0.1s;
       line-height: 1;
       opacity: 0.6;
+      margin-left: 0.5rem;
     }
 
     .remove-card:hover {
@@ -375,7 +373,6 @@
       transition: color 0.25s ease;
     }
 
-    .editable-title:empty::before,
     .editable-content:empty::before {
       content: attr(data-placeholder);
       color: var(--text-bullet);
@@ -383,13 +380,28 @@
       display: block;
     }
 
-    .editable-title {
-      color: var(--text-primary) !important;
-      font-weight: 500;
-      border-bottom: 1px dashed var(--add-area-border);
-      padding-bottom: 0.4rem;
-      outline: none;
-      min-height: 1.5em;
+    /* 顶栏标题编辑框的样式 */
+    .card-title-editable {
+      font-size: 1.1rem; 
+      font-weight: 600; 
+      outline: none; 
+      flex: 1; 
+      min-width: 0;
+      border-bottom: 1px dashed transparent; 
+      transition: border-color 0.2s;
+      color: var(--text-primary);
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .card-title-editable:hover, .card-title-editable:focus {
+      border-bottom-color: var(--add-area-border);
+    }
+    .card-title-editable:empty::before {
+      content: attr(data-placeholder);
+      color: var(--text-bullet);
+      pointer-events: none;
+      font-weight: normal;
     }
 
     .editable-content {
@@ -554,7 +566,7 @@ cin.tie(0);</pre>
       <button class="add-btn" id="addCardBtn">
         <span>＋</span> 添加卡片
       </button>
-      <span class="hint" id="addHint">所有修改会自动保存到云端，多台电脑实时同步</span>
+      <span class="hint">所有修改会自动保存到云端，多台电脑实时同步</span>
     </div>
   </div>
 
@@ -564,23 +576,10 @@ cin.tie(0);</pre>
   <script>
     (function() {
       /* ============================================================
-       * ⚠️ 配置区：替换成你自己的 Supabase 项目信息
+       * ⚠️ 配置区：请确保下面两行是你自己的 Supabase 信息
        * ============================================================ */
       const SUPABASE_URL = 'https://qtrboqjdfesrhkxectez.supabase.co';
       const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF0cmJvcWpkZmVzcmhreGVjdGV6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzODkxNjAsImV4cCI6MjExMTk2NTE2MH0.pTLqXQlbJf2cLjMblFrexS-oNvZC34rTMIt534tVRHo';
-
-      // 建表 SQL（需在 Supabase SQL Editor 执行一次）：
-      // create table cards (
-      //   id text primary key,
-      //   title text default '',
-      //   content text default '',
-      //   updated_at timestamp with time zone default now()
-      // );
-      // alter publication supabase_realtime add table cards;
-      // alter table cards enable row level security;
-      // create policy "allow all" on cards for all using (true) with check (true);
-
-      /* ============================================================ */
 
       const noteGrid = document.getElementById('noteGrid');
       const addBtn = document.getElementById('addCardBtn');
@@ -592,7 +591,6 @@ cin.tie(0);</pre>
       let supabaseClient = null;
       let realtimeChannel = null;
 
-      /* ========== 提示 ========== */
       function showToast(message = '已复制到剪贴板') {
         toast.textContent = message;
         toast.classList.add('show');
@@ -602,22 +600,15 @@ cin.tie(0);</pre>
         }, 1600);
       }
 
-      /* ========== 同步状态 ========== */
       function setStatus(state, text) {
         statusDot.className = 'status-dot ' + state;
         statusText.textContent = text;
       }
 
-      /* ========== 初始化 Supabase ========== */
       function initSupabase() {
         if (!window.supabase) {
           setStatus('error', 'SDK 加载失败');
           showToast('❌ Supabase SDK 未加载，请检查网络');
-          return false;
-        }
-        if (SUPABASE_URL.includes('你的') || SUPABASE_KEY.includes('你的')) {
-          setStatus('error', '未配置');
-          showToast('❌ 请先填入 Supabase URL 和 Key');
           return false;
         }
         try {
@@ -630,7 +621,6 @@ cin.tie(0);</pre>
         }
       }
 
-      /* ========== 云端读写 ========== */
       async function loadCardsFromCloud() {
         const { data, error } = await supabaseClient
           .from('cards')
@@ -655,7 +645,7 @@ cin.tie(0);</pre>
           }, { onConflict: 'id' });
         if (error) {
           console.error('保存失败', error);
-          showToast('⚠️ 保存失败，请检查网络');
+          showToast('⚠️ 保存失败，请检查网络或权限');
         }
       }
 
@@ -671,13 +661,12 @@ cin.tie(0);</pre>
         }
       }
 
-      /* ========== 卡片 DOM ========== */
       function createDynamicCardElement(cardData) {
         const card = document.createElement('div');
         card.className = 'card dynamic';
         card.dataset.cardId = cardData.id;
 
-        // 移除了下方的 editable-title，顶栏标题成为唯一的标题
+        // 删除了下方多余的小标题，大标题合并为唯一标题
         card.innerHTML = `
           <h2 style="display: flex; align-items: center; justify-content: space-between;">
             <span style="display: flex; align-items: center; gap: 0.4rem; flex: 1; min-width: 0;">
@@ -698,44 +687,38 @@ cin.tie(0);</pre>
         const contentEl = card.querySelector('.editable-content');
         const headerTitleEl = card.querySelector('.card-title-editable');
         
-        // 填入内容
         contentEl.innerHTML = cardData.content || '';
         headerTitleEl.innerHTML = cardData.title || '新笔记';
-        
-        // 输入防抖保存（统一读取顶栏标题和正文）
+
         let saveTimer = null;
         function scheduleSave() {
           clearTimeout(saveTimer);
           saveTimer = setTimeout(() => {
             upsertCardToCloud({
               id: cardData.id,
-              title: headerTitleEl.innerHTML, // 只保存顶栏的标题
+              title: headerTitleEl.innerHTML, // 直接读取顶栏标题
               content: contentEl.innerHTML
             });
           }, 500);
         }
 
-        // 顶栏标题和正文输入都会触发保存
         headerTitleEl.addEventListener('input', scheduleSave);
         contentEl.addEventListener('input', scheduleSave);
 
-        // 按回车阻止在标题栏换行，失去焦点触发保存
         headerTitleEl.addEventListener('keydown', (e) => {
           if (e.key === 'Enter') {
             e.preventDefault();
-            headerTitleEl.blur(); 
+            headerTitleEl.blur();
           }
         });
 
-        // 失去焦点时如果标题为空，自动恢复为“新笔记”
         headerTitleEl.addEventListener('blur', () => {
           if (headerTitleEl.innerHTML.trim() === '') {
             headerTitleEl.innerHTML = '新笔记';
             scheduleSave();
           }
         });
-        
-        // 删除
+
         const removeBtn = card.querySelector('.remove-card');
         removeBtn.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -744,10 +727,9 @@ cin.tie(0);</pre>
 
         return card;
       }
-      /* ========== 实时订阅 ========== */
+
       function subscribeToChanges() {
         if (!supabaseClient) return;
-
         setStatus('connecting', '连接中…');
 
         realtimeChannel = supabaseClient
@@ -760,42 +742,16 @@ cin.tie(0);</pre>
               if (eventType === 'INSERT' || eventType === 'UPDATE') {
                 let existingCard = document.querySelector(`[data-card-id="${newRow.id}"]`);
                 if (existingCard) {
-                  // 已存在：更新内容，但正在编辑的输入框不覆盖，避免打断输入
                   const contentEl = existingCard.querySelector('.editable-content');
                   const headerTitleEl = existingCard.querySelector('.card-title-editable');
                   
-                  // 更新顶栏标题
                   if (headerTitleEl && document.activeElement !== headerTitleEl) {
                     headerTitleEl.innerHTML = newRow.title || '新笔记';
                   }
-                  
-                  // 更新正文
                   if (contentEl && document.activeElement !== contentEl) {
                     contentEl.innerHTML = newRow.content || '';
                   }
                 } else {
-                  // 新卡片
-                  const newCard = createDynamicCardElement({
-                    id: newRow.id,
-                    title: newRow.title,
-                    content: newRow.content
-                  });
-                  noteGrid.appendChild(newCard);
-                  bindAllCopyElements(newCard);
-                }
-              }
-
-                  // 【新增】如果别人改了标题，顶栏也要跟着变
-                  const headerTitleEl = existingCard.querySelector('.card-title-editable');
-                  if (headerTitleEl && document.activeElement !== headerTitleEl) {
-                    headerTitleEl.innerHTML = newRow.title || '新笔记';
-                  }
-                  
-                  if (contentEl && document.activeElement !== contentEl) {
-                    contentEl.innerHTML = newRow.content || '';
-                  }
-                } else {
-                  // 新卡片
                   const newCard = createDynamicCardElement({
                     id: newRow.id,
                     title: newRow.title,
@@ -828,7 +784,6 @@ cin.tie(0);</pre>
           });
       }
 
-      /* ========== 夜间模式 ========== */
       const themeToggle = document.getElementById('themeToggle');
       const themeIcon = document.getElementById('themeIcon');
       const themeText = document.getElementById('themeText');
@@ -869,7 +824,6 @@ cin.tie(0);</pre>
       initTheme();
       themeToggle.addEventListener('click', toggleTheme);
 
-      /* ========== 复制功能 ========== */
       async function copyText(text) {
         try {
           if (navigator.clipboard && window.isSecureContext) {
@@ -944,31 +898,23 @@ cin.tie(0);</pre>
       });
       observer.observe(document.body, { childList: true, subtree: true });
 
-      /* ========== 添加卡片 ========== */
       async function addNewCard() {
         if (!supabaseClient) {
           showToast('❌ 未连接云端，无法添加');
           return;
         }
         const newId = 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
-        await upsertCardToCloud({ id: newId, title: '', content: '' });
-        // DOM 由 Realtime INSERT 推送回来创建，避免双份
+        await upsertCardToCloud({ id: newId, title: '新笔记', content: '' });
       }
 
       addBtn.addEventListener('click', addNewCard);
 
-      /* ========== 启动 ========== */
       (async function init() {
         if (!initSupabase()) return;
-
-        // 1. 先订阅（先订阅可避免加载期间漏掉推送）
         subscribeToChanges();
-
-        // 2. 再加载已有卡片
         setStatus('connecting', '加载中…');
         const cards = await loadCardsFromCloud();
         cards.forEach(cardData => {
-          // 避免与实时推送重复
           if (!document.querySelector(`[data-card-id="${cardData.id}"]`)) {
             const card = createDynamicCardElement(cardData);
             noteGrid.appendChild(card);
