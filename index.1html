@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>笔记 · 多端同步 · 点击复制 · 夜间模式</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz@14..32&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-body: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-code: #f1f5f9;
+      --bg-code-hover: #e9eef3;
+      --bg-code-copied: #dcfce7;
+      --border-card: #eef2f6;
+      --border-code: #e2e8f0;
+      --border-code-hover: #94a3b8;
+      --border-code-copied: #86efac;
+      --text-primary: #0f172a;
+      --text-body: #1e293b;
+      --text-muted: #64748b;
+      --text-bullet: #94a3b8;
+      --badge-bg: #e2e8f0;
+      --badge-text: #334155;
+      --divider: #e9edf2;
+      --shadow-card: 0 2px 8px rgba(0,0,0,0.02), 0 4px 16px -4px rgba(0,0,0,0.04);
+      --shadow-card-hover: 0 8px 24px -6px rgba(0,0,0,0.08), 0 2px 8px rgba(0,0,0,0.02);
+      --btn-bg: #ffffff;
+      --btn-border: #e2e8f0;
+      --btn-text: #0f172a;
+      --btn-hover-bg: #f8fafc;
+      --btn-hover-border: #94a3b8;
+      --add-area-border: #cbd5e1;
+      --toast-bg: #0f172a;
+      --toast-text: #ffffff;
+      --editable-bg: #f9fbfd;
+      --editable-border: #eef2f6;
+      --icon-opacity: 0.7;
+      --scroll-thumb: #cbd5e1;
+      --scroll-track: #f1f5f9;
+    }
+
+    body.dark {
+      --bg-body: #0b1120;
+      --bg-card: #151e2f;
+      --bg-code: #1e293b;
+      --bg-code-hover: #2a374d;
+      --bg-code-copied: #14432c;
+      --border-card: #263041;
+      --border-code: #334155;
+      --border-code-hover: #64748b;
+      --border-code-copied: #22c55e;
+      --text-primary: #e2e8f0;
+      --text-body: #cbd5e1;
+      --text-muted: #94a3b8;
+      --text-bullet: #64748b;
+      --badge-bg: #1e293b;
+      --badge-text: #cbd5e1;
+      --divider: #263041;
+      --shadow-card: 0 2px 8px rgba(0,0,0,0.3), 0 4px 16px -4px rgba(0,0,0,0.5);
+      --shadow-card-hover: 0 8px 24px -6px rgba(0,0,0,0.5), 0 2px 8px rgba(0,0,0,0.3);
+      --btn-bg: #151e2f;
+      --btn-border: #334155;
+      --btn-text: #e2e8f0;
+      --btn-hover-bg: #1e293b;
+      --btn-hover-border: #64748b;
+      --add-area-border: #334155;
+      --toast-bg: #e2e8f0;
+      --toast-text: #0f172a;
+      --editable-bg: #1e293b;
+      --editable-border: #334155;
+      --icon-opacity: 0.9;
+      --scroll-thumb: #475569;
+      --scroll-track: #1e293b;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: var(--bg-body);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      padding: 2rem 1rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      color: var(--text-body);
+      line-height: 1.5;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    .container { max-width: 1400px; width: 100%; }
+
+    header {
+      margin-bottom: 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 0.8rem;
+    }
+
+    h1 {
+      font-size: 1.9rem;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      transition: color 0.25s ease;
+    }
+
+    .badge {
+      background: var(--badge-bg);
+      color: var(--badge-text);
+      font-size: 0.8rem;
+      font-weight: 500;
+      padding: 0.3rem 0.8rem;
+      border-radius: 30px;
+      letter-spacing: 0.3px;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    .header-buttons {
+      display: flex;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .theme-toggle, .status-btn {
+      background: var(--btn-bg);
+      border: 1px solid var(--btn-border);
+      color: var(--btn-text);
+      padding: 0.5rem 1.1rem;
+      border-radius: 40px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      transition: all 0.2s ease;
+    }
+
+    .theme-toggle:hover {
+      background: var(--btn-hover-bg);
+      border-color: var(--btn-hover-border);
+    }
+
+    /* 同步状态指示器 */
+    .status-btn { cursor: default; }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #94a3b8;
+      display: inline-block;
+      transition: background 0.25s ease;
+    }
+    .status-dot.connected { background: #22c55e; box-shadow: 0 0 0 2px rgba(34,197,94,0.2); }
+    .status-dot.connecting { background: #f59e0b; animation: pulse 1s infinite; }
+    .status-dot.error { background: #ef4444; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 2.5rem;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border-radius: 1.2rem;
+      padding: 1.5rem 1.4rem;
+      box-shadow: var(--shadow-card);
+      border: 1px solid var(--border-card);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.25s ease, border-color 0.25s ease;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      overflow-wrap: break-word;
+      word-wrap: break-word;
+    }
+
+    .card:hover {
+      box-shadow: var(--shadow-card-hover);
+      transform: translateY(-2px);
+    }
+
+    .card h2 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      margin-bottom: 1rem;
+      padding-bottom: 0.6rem;
+      border-bottom: 1px solid var(--divider);
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .card h2 .icon { font-size: 1rem; opacity: var(--icon-opacity); }
+
+    .note-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      font-size: 0.92rem;
+    }
+
+    .note-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+      padding: 0.25rem 0;
+      color: var(--text-body);
+      word-break: break-word;
+      transition: color 0.25s ease;
+    }
+
+    .note-list li .bullet {
+      color: var(--text-bullet);
+      font-weight: 400;
+      flex-shrink: 0;
+      user-select: none;
+      transition: color 0.25s ease;
+    }
+
+    .note-list li .content { flex: 1; min-width: 0; }
+
+    code, .mono, pre {
+      font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', 'Consolas', monospace;
+      background: var(--bg-code);
+      border: 1px solid var(--border-code);
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+      position: relative;
+    }
+
+    code, .mono {
+      padding: 0.15rem 0.4rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      white-space: nowrap;
+      overflow-x: auto;
+      max-width: 100%;
+      display: inline-block;
+      vertical-align: middle;
+    }
+
+    pre {
+      padding: 0.9rem 1rem;
+      border-radius: 10px;
+      overflow-x: auto;
+      font-size: 0.85rem;
+      line-height: 1.5;
+      margin: 0.5rem 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    code:hover, .mono:hover, pre:hover {
+      background: var(--bg-code-hover);
+      border-color: var(--border-code-hover);
+    }
+
+    code.copied, .mono.copied, pre.copied {
+      background: var(--bg-code-copied) !important;
+      border-color: var(--border-code-copied) !important;
+    }
+
+    .section-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-top: 0.5rem;
+      margin-bottom: 0.2rem;
+      transition: color 0.25s ease;
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--divider);
+      margin: 1rem 0;
+      transition: background 0.25s ease;
+    }
+
+    .add-area {
+      background: var(--bg-card);
+      border-radius: 1.2rem;
+      border: 1px dashed var(--add-area-border);
+      padding: 1.8rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      margin-top: 1rem;
+      transition: background 0.25s ease, border-color 0.25s ease;
+    }
+
+    .add-area p { color: var(--text-muted); font-size: 0.95rem; transition: color 0.25s ease; }
+
+    .add-btn {
+      background: var(--btn-bg);
+      border: 1px solid var(--btn-border);
+      color: var(--btn-text);
+      padding: 0.6rem 1.6rem;
+      border-radius: 40px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.15s ease, background 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .add-btn:hover {
+      background: var(--btn-hover-bg);
+      border-color: var(--btn-hover-border);
+      box-shadow: 0 4px 12px -2px rgba(0,0,0,0.05);
+    }
+
+    .add-btn:active { transform: scale(0.98); }
+
+    .card.dynamic { border-left: 3px solid var(--border-code-hover); }
+    .card.dynamic h2 { justify-content: space-between; }
+
+    .remove-card {
+      background: none;
+      border: none;
+      color: var(--text-bullet);
+      font-size: 1.2rem;
+      cursor: pointer;
+      padding: 0 0.3rem;
+      border-radius: 6px;
+      transition: all 0.1s;
+      line-height: 1;
+      opacity: 0.6;
+    }
+
+    .remove-card:hover {
+      color: #ef4444;
+      opacity: 1;
+      background: rgba(239,68,68,0.12);
+    }
+
+    .hint {
+      font-size: 0.8rem;
+      color: var(--text-bullet);
+      margin-top: 0.4rem;
+      transition: color 0.25s ease;
+    }
+
+    .editable-title:empty::before,
+    .editable-content:empty::before {
+      content: attr(data-placeholder);
+      color: var(--text-bullet);
+      pointer-events: none;
+      display: block;
+    }
+
+    .editable-title {
+      color: var(--text-primary) !important;
+      font-weight: 500;
+      border-bottom: 1px dashed var(--add-area-border);
+      padding-bottom: 0.4rem;
+      outline: none;
+      min-height: 1.5em;
+    }
+
+    .editable-content {
+      background: var(--editable-bg) !important;
+      border: 1px solid var(--editable-border) !important;
+      color: var(--text-body) !important;
+      min-height: 80px;
+      outline: none;
+      border-radius: 10px;
+      padding: 0.8rem;
+      font-size: 0.9rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 2rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(8px);
+      background: var(--toast-bg);
+      color: var(--toast-text);
+      padding: 0.6rem 1.4rem;
+      border-radius: 40px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      box-shadow: 0 8px 24px -6px rgba(0,0,0,0.3);
+      opacity: 0;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--scroll-track); border-radius: 10px; }
+    ::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 10px; }
+
+    @media (max-width: 640px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-left">
+        <h1>📓 笔记本</h1>
+        <span class="badge">多端同步 · 点击代码复制</span>
+      </div>
+      <div class="header-buttons">
+        <div class="status-btn" id="statusBtn" title="同步状态">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusText">连接中…</span>
+        </div>
+        <button class="theme-toggle" id="themeToggle" aria-label="切换主题">
+          <span id="themeIcon">🌙</span>
+          <span id="themeText">夜间</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="grid" id="noteGrid">
+      <!-- 静态卡片仅作为展示，不参与同步；如需同步可把它们迁移成动态卡片 -->
+      <div class="card">
+        <h2><span class="icon">🔢</span> 进制转换</h2>
+        <ul class="note-list">
+          <li><span class="bullet">•</span><span class="content"><strong>任意进制转十进制</strong>：乘权相加，整数和小数皆适用</span></li>
+          <li><span class="bullet">•</span><span class="content"><strong>十进制转任意进制</strong>：整数部分短除法（除目标进制，记录余数，倒写）；小数部分乘权取整</span></li>
+          <li><span class="bullet">•</span><span class="content"><strong>任意进制转任意进制</strong>：先转十进制</span></li>
+          <li><span class="bullet">•</span><span class="content"><strong>二进制 → 十六进制</strong>：从右向左，四位一组，每组转一位十六进制</span></li>
+          <li><span class="bullet">•</span><span class="content"><strong>十六进制 → 二进制</strong>：每一位十六进制转四位二进制，不足补零（8421口诀）</span></li>
+          <li><span class="bullet">•</span><span class="content"><strong>二进制 → 八进制</strong>：三位一组</span></li>
+          <li><span class="bullet">•</span><span class="content"><strong>八进制 → 二进制</strong>：三位一组，不足补零</span></li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2><span class="icon">⚙️</span> 编译 / 优化</h2>
+        <div class="section-label">开O2优化</div>
+        <pre>-std=c++14 -O2 -Wall</pre>
+        <div class="divider"></div>
+        <div class="section-label">最大公因数</div>
+        <code class="mono">__gcd(a, b);</code>
+        <div class="divider"></div>
+        <div class="section-label">关同步</div>
+        <pre>ios::sync_with_stdio(0);
+cout.tie(0);
+cin.tie(0);</pre>
+        <div class="divider"></div>
+        <div class="section-label">常量</div>
+        <code class="mono">const 类型 常量名 数值;</code>
+        <div class="divider"></div>
+        <div class="section-label">long long 最大值</div>
+        <code class="mono">(1ll &lt;&lt; 62)</code>
+      </div>
+
+      <div class="card">
+        <h2><span class="icon">📁</span> 输入输出 / 文件</h2>
+        <ul class="note-list">
+          <li><span class="bullet">•</span><span class="content">输入重定向: <code class="mono">freopen("文件名", "r", stdin);</code></span></li>
+          <li><span class="bullet">•</span><span class="content">输出重定向: <code class="mono">freopen("文件名", "w", stdout);</code></span></li>
+        </ul>
+        <div class="divider"></div>
+        <div class="section-label">判断字符</div>
+        <ul class="note-list">
+          <li><span class="bullet">•</span><span class="content"><code class="mono">isdigit</code> — 数字 0-9</span></li>
+          <li><span class="bullet">•</span><span class="content"><code class="mono">isalpha</code> — 字母（包括大小写）</span></li>
+          <li><span class="bullet">•</span><span class="content"><code class="mono">isupper</code> — 字母（大写）</span></li>
+          <li><span class="bullet">•</span><span class="content"><code class="mono">islower</code> — 字母（小写）</span></li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2><span class="icon">🧵</span> 字符串</h2>
+        <ul class="note-list">
+          <li><span class="bullet">•</span><span class="content"><code class="mono">s.substr(a, b)</code> 取从a开始，长度为b的字串</span></li>
+          <li><span class="bullet">•</span><span class="content"><code class="mono">s.substr(a)</code> 取从a开始直到结尾的字串</span></li>
+          <li><span class="bullet">•</span><span class="content"><code class="mono">s.find(a)</code> 查找首次出现a的位置（未找到返回-1）</span></li>
+          <li><span class="bullet">•</span><span class="content"><code class="mono">s.find(a, b)</code> 从a开始查找首次出现的b的位置（未找到返回-1）</span></li>
+          <li><span class="bullet">•</span><span class="content"><code class="mono">s.replace(a, b, c)</code> 把s中从a开始长度为b的内容替换为c（b=0相当于insert）</span></li>
+          <li><span class="bullet">•</span><span class="content"><code class="mono">s.insert(a, b)</code> 在s中a位置插入b</span></li>
+          <li><span class="bullet">•</span><span class="content"><code class="mono">s.erase(a, b)</code> 把s中a位置开始，长度为b的部分擦除</span></li>
+          <li><span class="bullet">•</span><span class="content"><code class="mono">s.append("str")</code> 给字符串s的末尾追加字符串str</span></li>
+          <li><span class="bullet">•</span><span class="content"><code class="mono">s.size()</code> / <code class="mono">s.length()</code> 求字符串长度</span></li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2><span class="icon">🔍</span> 二分查找 &amp; 优先队列</h2>
+        <div class="section-label">二分查找</div>
+        <ul class="note-list">
+          <li><span class="bullet">•</span><span class="content"><code class="mono">binary_search(起点, 终点, 目标)</code> 返回bool，查找目标是否存在</span></li>
+          <li><span class="bullet">•</span><span class="content"><code class="mono">lower_bound(起点, 终点, 目标)</code> 返回地址，第一个大于等于目标的对象</span></li>
+          <li><span class="bullet">•</span><span class="content"><code class="mono">upper_bound(起点, 终点, 目标)</code> 返回地址，第一个大于目标的对象</span></li>
+        </ul>
+        <div class="divider"></div>
+        <div class="section-label">最大值（log n）</div>
+        <ul class="note-list">
+          <li><span class="bullet">•</span><span class="content"><code class="mono">priority_queue&lt;int&gt; q;</code> 大根堆（弹出最大值）</span></li>
+          <li><span class="bullet">•</span><span class="content"><code class="mono">q.pop()</code> 弹出最大 / <code class="mono">q.push()</code> 存入</span></li>
+          <li><span class="bullet">•</span><span class="content">最小堆: <code class="mono">priority_queue&lt;int, vector&lt;int&gt;, greater&lt;int&gt;&gt;</code></span></li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2><span class="icon">✨</span> 小技巧</h2>
+        <div class="section-label">大数求平均值</div>
+        <code class="mono">(a / 2) + (b / 2) + (a &amp; b &amp; 1);</code>
+        <div class="divider"></div>
+        <div class="section-label">res的二进制中1的数量 (GCC)</div>
+        <code class="mono">__builtin_popcount(res);</code>
+      </div>
+    </div>
+
+    <div class="add-area" id="addArea">
+      <p>✏️ 点击下方按钮添加新卡片（自动多端同步）</p>
+      <button class="add-btn" id="addCardBtn">
+        <span>＋</span> 添加卡片
+      </button>
+      <span class="hint" id="addHint">所有修改会自动保存到云端，多台电脑实时同步</span>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">已复制到剪贴板</div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    (function() {
+      /* ============================================================
+       * ⚠️ 配置区：替换成你自己的 Supabase 项目信息
+       * ============================================================ */
+      const SUPABASE_URL = 'https://qtrboqjdfesrhkxectez.supabase.co/rest/v1/';
+      const SUPABASE_KEY = 'sb_publishable_KwJzy5nWLAEUiJiwyw6arg_V-08qlUg';
+
+      // 建表 SQL（需在 Supabase SQL Editor 执行一次）：
+      // create table cards (
+      //   id text primary key,
+      //   title text default '',
+      //   content text default '',
+      //   updated_at timestamp with time zone default now()
+      // );
+      // alter publication supabase_realtime add table cards;
+      // alter table cards enable row level security;
+      // create policy "allow all" on cards for all using (true) with check (true);
+
+      /* ============================================================ */
+
+      const noteGrid = document.getElementById('noteGrid');
+      const addBtn = document.getElementById('addCardBtn');
+      const toast = document.getElementById('toast');
+      const statusDot = document.getElementById('statusDot');
+      const statusText = document.getElementById('statusText');
+      let toastTimer = null;
+
+      let supabaseClient = null;
+      let realtimeChannel = null;
+
+      /* ========== 提示 ========== */
+      function showToast(message = '已复制到剪贴板') {
+        toast.textContent = message;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.remove('show');
+        }, 1600);
+      }
+
+      /* ========== 同步状态 ========== */
+      function setStatus(state, text) {
+        statusDot.className = 'status-dot ' + state;
+        statusText.textContent = text;
+      }
+
+      /* ========== 初始化 Supabase ========== */
+      function initSupabase() {
+        if (!window.supabase) {
+          setStatus('error', 'SDK 加载失败');
+          showToast('❌ Supabase SDK 未加载，请检查网络');
+          return false;
+        }
+        if (SUPABASE_URL.includes('你的') || SUPABASE_KEY.includes('你的')) {
+          setStatus('error', '未配置');
+          showToast('❌ 请先填入 Supabase URL 和 Key');
+          return false;
+        }
+        try {
+          supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+          return true;
+        } catch (e) {
+          console.error(e);
+          setStatus('error', '初始化失败');
+          return false;
+        }
+      }
+
+      /* ========== 云端读写 ========== */
+      async function loadCardsFromCloud() {
+        const { data, error } = await supabaseClient
+          .from('cards')
+          .select('*')
+          .order('updated_at', { ascending: true });
+        if (error) {
+          console.error('加载失败', error);
+          return [];
+        }
+        return data || [];
+      }
+
+      async function upsertCardToCloud(cardData) {
+        if (!supabaseClient) return;
+        const { error } = await supabaseClient
+          .from('cards')
+          .upsert({
+            id: cardData.id,
+            title: cardData.title,
+            content: cardData.content,
+            updated_at: new Date().toISOString()
+          }, { onConflict: 'id' });
+        if (error) {
+          console.error('保存失败', error);
+          showToast('⚠️ 保存失败，请检查网络');
+        }
+      }
+
+      async function deleteCardFromCloud(cardId) {
+        if (!supabaseClient) return;
+        const { error } = await supabaseClient
+          .from('cards')
+          .delete()
+          .eq('id', cardId);
+        if (error) {
+          console.error('删除失败', error);
+          showToast('⚠️ 删除失败，请检查网络');
+        }
+      }
+
+      /* ========== 卡片 DOM ========== */
+      function createDynamicCardElement(cardData) {
+        const card = document.createElement('div');
+        card.className = 'card dynamic';
+        card.dataset.cardId = cardData.id;
+
+        card.innerHTML = `
+          <h2>
+            <span><span class="icon">📌</span></span>
+            <button class="remove-card" title="删除此卡片">✕</button>
+          </h2>
+          <div class="card-content" style="display: flex; flex-direction: column; gap: 0.6rem;">
+            <div class="editable-title" contenteditable="true"
+                 data-placeholder="点击编辑标题"></div>
+            <div class="editable-content" contenteditable="true"
+                 data-placeholder="在这里输入笔记内容… 支持换行和代码"></div>
+            <div class="hint" style="font-size:0.75rem; margin-top:0.2rem;">内容自动同步到云端</div>
+          </div>
+        `;
+
+        const titleEl = card.querySelector('.editable-title');
+        const contentEl = card.querySelector('.editable-content');
+        titleEl.innerHTML = cardData.title || '';
+        contentEl.innerHTML = cardData.content || '';
+
+        // 输入防抖保存
+        let saveTimer = null;
+        function scheduleSave() {
+          clearTimeout(saveTimer);
+          saveTimer = setTimeout(() => {
+            upsertCardToCloud({
+              id: cardData.id,
+              title: titleEl.innerHTML,
+              content: contentEl.innerHTML
+            });
+          }, 500);
+        }
+        titleEl.addEventListener('input', scheduleSave);
+        contentEl.addEventListener('input', scheduleSave);
+
+        // 删除
+        const removeBtn = card.querySelector('.remove-card');
+        removeBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          deleteCardFromCloud(cardData.id);
+          // 本地 DOM 移除交给 Realtime DELETE 事件，保证多端一致
+        });
+
+        return card;
+      }
+
+      /* ========== 实时订阅 ========== */
+      function subscribeToChanges() {
+        if (!supabaseClient) return;
+
+        setStatus('connecting', '连接中…');
+
+        realtimeChannel = supabaseClient
+          .channel('cards-realtime')
+          .on('postgres_changes',
+            { event: '*', schema: 'public', table: 'cards' },
+            (payload) => {
+              const { eventType, new: newRow, old: oldRow } = payload;
+
+              if (eventType === 'INSERT' || eventType === 'UPDATE') {
+                let existingCard = document.querySelector(`[data-card-id="${newRow.id}"]`);
+                if (existingCard) {
+                  // 已存在：更新内容，但正在编辑的输入框不覆盖，避免打断输入
+                  const titleEl = existingCard.querySelector('.editable-title');
+                  const contentEl = existingCard.querySelector('.editable-content');
+                  if (titleEl && document.activeElement !== titleEl) {
+                    titleEl.innerHTML = newRow.title || '';
+                  }
+                  if (contentEl && document.activeElement !== contentEl) {
+                    contentEl.innerHTML = newRow.content || '';
+                  }
+                } else {
+                  // 新卡片
+                  const newCard = createDynamicCardElement({
+                    id: newRow.id,
+                    title: newRow.title,
+                    content: newRow.content
+                  });
+                  noteGrid.appendChild(newCard);
+                  bindAllCopyElements(newCard);
+                }
+              }
+
+              if (eventType === 'DELETE') {
+                const cardToRemove = document.querySelector(`[data-card-id="${oldRow.id}"]`);
+                if (cardToRemove) {
+                  cardToRemove.style.transition = 'opacity 0.15s ease, transform 0.15s ease';
+                  cardToRemove.style.opacity = '0';
+                  cardToRemove.style.transform = 'scale(0.98)';
+                  setTimeout(() => cardToRemove.remove(), 150);
+                }
+              }
+            }
+          )
+          .subscribe((status) => {
+            if (status === 'SUBSCRIBED') {
+              setStatus('connected', '已同步');
+            } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+              setStatus('error', '连接中断');
+            } else {
+              setStatus('connecting', '连接中…');
+            }
+          });
+      }
+
+      /* ========== 夜间模式 ========== */
+      const themeToggle = document.getElementById('themeToggle');
+      const themeIcon = document.getElementById('themeIcon');
+      const themeText = document.getElementById('themeText');
+
+      function initTheme() {
+        const saved = localStorage.getItem('theme');
+        if (saved === 'dark') {
+          document.body.classList.add('dark');
+          themeIcon.textContent = '☀️';
+          themeText.textContent = '日间';
+        } else if (saved === 'light') {
+          document.body.classList.remove('dark');
+          themeIcon.textContent = '🌙';
+          themeText.textContent = '夜间';
+        } else {
+          const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          if (prefersDark) {
+            document.body.classList.add('dark');
+            themeIcon.textContent = '☀️';
+            themeText.textContent = '日间';
+          }
+        }
+      }
+
+      function toggleTheme() {
+        const isDark = document.body.classList.toggle('dark');
+        if (isDark) {
+          themeIcon.textContent = '☀️';
+          themeText.textContent = '日间';
+          localStorage.setItem('theme', 'dark');
+        } else {
+          themeIcon.textContent = '🌙';
+          themeText.textContent = '夜间';
+          localStorage.setItem('theme', 'light');
+        }
+      }
+
+      initTheme();
+      themeToggle.addEventListener('click', toggleTheme);
+
+      /* ========== 复制功能 ========== */
+      async function copyText(text) {
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+            return true;
+          }
+        } catch (e) {}
+
+        try {
+          const textarea = document.createElement('textarea');
+          textarea.value = text;
+          textarea.setAttribute('readonly', '');
+          textarea.style.position = 'fixed';
+          textarea.style.top = '-9999px';
+          textarea.style.left = '-9999px';
+          textarea.style.opacity = '0';
+          document.body.appendChild(textarea);
+          textarea.focus();
+          textarea.select();
+          textarea.setSelectionRange(0, text.length);
+          const success = document.execCommand('copy');
+          document.body.removeChild(textarea);
+          return success;
+        } catch (e) {
+          console.warn('复制失败:', e);
+          return false;
+        }
+      }
+
+      function bindCopyEvent(el) {
+        if (el.dataset.copyBound === 'true') return;
+        el.dataset.copyBound = 'true';
+
+        el.addEventListener('click', async (e) => {
+          const selection = window.getSelection();
+          if (selection && selection.toString().length > 0) return;
+
+          let text = el.textContent || el.innerText || '';
+          text = text.trim();
+          if (!text) return;
+
+          const success = await copyText(text);
+          if (success) {
+            el.classList.add('copied');
+            showToast('✅ 已复制');
+            setTimeout(() => el.classList.remove('copied'), 1200);
+          } else {
+            showToast('❌ 复制失败，请手动选择');
+          }
+        });
+      }
+
+      function bindAllCopyElements(root = document) {
+        root.querySelectorAll('code, .mono, pre').forEach(el => bindCopyEvent(el));
+      }
+
+      bindAllCopyElements();
+
+      const observer = new MutationObserver((mutations) => {
+        mutations.forEach(mutation => {
+          mutation.addedNodes.forEach(node => {
+            if (node.nodeType === 1) {
+              if (node.matches && node.matches('code, .mono, pre')) {
+                bindCopyEvent(node);
+              }
+              if (node.querySelectorAll) {
+                node.querySelectorAll('code, .mono, pre').forEach(el => bindCopyEvent(el));
+              }
+            }
+          });
+        });
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+
+      /* ========== 添加卡片 ========== */
+      async function addNewCard() {
+        if (!supabaseClient) {
+          showToast('❌ 未连接云端，无法添加');
+          return;
+        }
+        const newId = 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+        await upsertCardToCloud({ id: newId, title: '', content: '' });
+        // DOM 由 Realtime INSERT 推送回来创建，避免双份
+      }
+
+      addBtn.addEventListener('click', addNewCard);
+
+      /* ========== 启动 ========== */
+      (async function init() {
+        if (!initSupabase()) return;
+
+        // 1. 先订阅（先订阅可避免加载期间漏掉推送）
+        subscribeToChanges();
+
+        // 2. 再加载已有卡片
+        setStatus('connecting', '加载中…');
+        const cards = await loadCardsFromCloud();
+        cards.forEach(cardData => {
+          // 避免与实时推送重复
+          if (!document.querySelector(`[data-card-id="${cardData.id}"]`)) {
+            const card = createDynamicCardElement(cardData);
+            noteGrid.appendChild(card);
+          }
+        });
+        bindAllCopyElements();
+      })();
+    })();
+  </script>
+</body>
+</html>
