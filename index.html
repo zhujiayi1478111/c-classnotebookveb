@@ -677,6 +677,7 @@ cin.tie(0);</pre>
         card.className = 'card dynamic';
         card.dataset.cardId = cardData.id;
 
+        // 移除了下方的 editable-title，顶栏标题成为唯一的标题
         card.innerHTML = `
           <h2 style="display: flex; align-items: center; justify-content: space-between;">
             <span style="display: flex; align-items: center; gap: 0.4rem; flex: 1; min-width: 0;">
@@ -688,48 +689,50 @@ cin.tie(0);</pre>
             <button class="remove-card" title="删除此卡片">✕</button>
           </h2>
           <div class="card-content" style="display: flex; flex-direction: column; gap: 0.6rem;">
-            <div class="editable-title" contenteditable="true"
-                 data-placeholder="点击编辑标题"></div>
             <div class="editable-content" contenteditable="true"
                  data-placeholder="在这里输入笔记内容… 支持换行和代码"></div>
             <div class="hint" style="font-size:0.75rem; margin-top:0.2rem;">内容自动同步到云端</div>
           </div>
         `;
 
-        const titleEl = card.querySelector('.editable-title');
         const contentEl = card.querySelector('.editable-content');
-
-        // 【新增】获取刚刚我们加进去的顶栏标题元素
         const headerTitleEl = card.querySelector('.card-title-editable');
         
-        titleEl.innerHTML = cardData.title || '';
+        // 填入内容
         contentEl.innerHTML = cardData.content || '';
+        headerTitleEl.innerHTML = cardData.title || '新笔记';
         
-        if (cardData.title) {
-          headerTitleEl.innerHTML = cardData.title;
-        } else {
-          headerTitleEl.innerHTML = '新笔记';
-        }
-        
-        // 输入防抖保存
+        // 输入防抖保存（统一读取顶栏标题和正文）
         let saveTimer = null;
         function scheduleSave() {
           clearTimeout(saveTimer);
           saveTimer = setTimeout(() => {
             upsertCardToCloud({
               id: cardData.id,
-              title: titleEl.innerHTML,
+              title: headerTitleEl.innerHTML, // 只保存顶栏的标题
               content: contentEl.innerHTML
             });
           }, 500);
         }
-        titleEl.addEventListener('input', scheduleSave);
+
+        // 顶栏标题和正文输入都会触发保存
+        headerTitleEl.addEventListener('input', scheduleSave);
         contentEl.addEventListener('input', scheduleSave);
 
-        // 【新增】顶栏标题输入时，同步更新到下方的 titleEl，并触发保存
-        headerTitleEl.addEventListener('input', () => {
-          titleEl.innerHTML = headerTitleEl.innerHTML; // 双向同步
-          scheduleSave();
+        // 按回车阻止在标题栏换行，失去焦点触发保存
+        headerTitleEl.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            headerTitleEl.blur(); 
+          }
+        });
+
+        // 失去焦点时如果标题为空，自动恢复为“新笔记”
+        headerTitleEl.addEventListener('blur', () => {
+          if (headerTitleEl.innerHTML.trim() === '') {
+            headerTitleEl.innerHTML = '新笔记';
+            scheduleSave();
+          }
         });
         
         // 删除
@@ -737,12 +740,10 @@ cin.tie(0);</pre>
         removeBtn.addEventListener('click', (e) => {
           e.stopPropagation();
           deleteCardFromCloud(cardData.id);
-          // 本地 DOM 移除交给 Realtime DELETE 事件，保证多端一致
         });
 
         return card;
       }
-
       /* ========== 实时订阅 ========== */
       function subscribeToChanges() {
         if (!supabaseClient) return;
@@ -760,11 +761,29 @@ cin.tie(0);</pre>
                 let existingCard = document.querySelector(`[data-card-id="${newRow.id}"]`);
                 if (existingCard) {
                   // 已存在：更新内容，但正在编辑的输入框不覆盖，避免打断输入
-                  const titleEl = existingCard.querySelector('.editable-title');
                   const contentEl = existingCard.querySelector('.editable-content');
-                  if (titleEl && document.activeElement !== titleEl) {
-                    titleEl.innerHTML = newRow.title || '';
+                  const headerTitleEl = existingCard.querySelector('.card-title-editable');
+                  
+                  // 更新顶栏标题
+                  if (headerTitleEl && document.activeElement !== headerTitleEl) {
+                    headerTitleEl.innerHTML = newRow.title || '新笔记';
                   }
+                  
+                  // 更新正文
+                  if (contentEl && document.activeElement !== contentEl) {
+                    contentEl.innerHTML = newRow.content || '';
+                  }
+                } else {
+                  // 新卡片
+                  const newCard = createDynamicCardElement({
+                    id: newRow.id,
+                    title: newRow.title,
+                    content: newRow.content
+                  });
+                  noteGrid.appendChild(newCard);
+                  bindAllCopyElements(newCard);
+                }
+              }
 
                   // 【新增】如果别人改了标题，顶栏也要跟着变
                   const headerTitleEl = existingCard.querySelector('.card-title-editable');
