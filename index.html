@@ -678,8 +678,13 @@ cin.tie(0);</pre>
         card.dataset.cardId = cardData.id;
 
         card.innerHTML = `
-          <h2>
-            <span><span class="icon">📌</span></span>
+          <h2 style="display: flex; align-items: center; justify-content: space-between;">
+            <span style="display: flex; align-items: center; gap: 0.4rem; flex: 1; min-width: 0;">
+              <span class="icon" style="font-size: 1rem; opacity: 0.7;">📌</span>
+              <span class="card-title-editable" contenteditable="true" data-placeholder="点击编辑标题" 
+                    style="font-size: 1.1rem; font-weight: 600; outline: none; flex: 1; border-bottom: 1px dashed transparent; transition: border-color 0.2s;">
+              </span>
+            </span>
             <button class="remove-card" title="删除此卡片">✕</button>
           </h2>
           <div class="card-content" style="display: flex; flex-direction: column; gap: 0.6rem;">
@@ -693,9 +698,19 @@ cin.tie(0);</pre>
 
         const titleEl = card.querySelector('.editable-title');
         const contentEl = card.querySelector('.editable-content');
+
+        // 【新增】获取刚刚我们加进去的顶栏标题元素
+        const headerTitleEl = card.querySelector('.card-title-editable');
+        
         titleEl.innerHTML = cardData.title || '';
         contentEl.innerHTML = cardData.content || '';
-
+        
+        if (cardData.title) {
+          headerTitleEl.innerHTML = cardData.title;
+        } else {
+          headerTitleEl.innerHTML = '新笔记';
+        }
+        
         // 输入防抖保存
         let saveTimer = null;
         function scheduleSave() {
@@ -711,6 +726,12 @@ cin.tie(0);</pre>
         titleEl.addEventListener('input', scheduleSave);
         contentEl.addEventListener('input', scheduleSave);
 
+        // 【新增】顶栏标题输入时，同步更新到下方的 titleEl，并触发保存
+        headerTitleEl.addEventListener('input', () => {
+          titleEl.innerHTML = headerTitleEl.innerHTML; // 双向同步
+          scheduleSave();
+        });
+        
         // 删除
         const removeBtn = card.querySelector('.remove-card');
         removeBtn.addEventListener('click', (e) => {
@@ -744,6 +765,13 @@ cin.tie(0);</pre>
                   if (titleEl && document.activeElement !== titleEl) {
                     titleEl.innerHTML = newRow.title || '';
                   }
+
+                  // 【新增】如果别人改了标题，顶栏也要跟着变
+                  const headerTitleEl = existingCard.querySelector('.card-title-editable');
+                  if (headerTitleEl && document.activeElement !== headerTitleEl) {
+                    headerTitleEl.innerHTML = newRow.title || '新笔记';
+                  }
+                  
                   if (contentEl && document.activeElement !== contentEl) {
                     contentEl.innerHTML = newRow.content || '';
                   }
