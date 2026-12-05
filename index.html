@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>笔记 · 多端同步 · 权限控制</title>
+  <!-- Emoji 图标 -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📓</text></svg>">
+  
+  <!-- 字体与样式 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz@14..32&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- 登录界面 -->
+  <div id="loginOverlay" class="overlay" style="display: flex;">
+    <div class="modal-box">
+      <h2>🔐 登录云端笔记</h2>
+      <div class="input-group">
+        <label>邮箱</label>
+        <input type="email" id="loginEmail" placeholder="请输入邮箱">
+      </div>
+      <div class="input-group">
+        <label>密码</label>
+        <input type="password" id="loginPassword" placeholder="请输入密码">
+      </div>
+      <button class="action-btn" id="loginBtn">登录</button>
+      <button class="close-btn" id="loginAnonBtn">以访客身份只读浏览</button>
+    </div>
+  </div>
+
+  <!-- 添加用户弹窗（仅管理员） -->
+  <div id="addUserModal" class="overlay">
+    <div class="modal-box">
+      <h2>👤 添加普通用户</h2>
+      <div class="input-group">
+        <label>新用户邮箱</label>
+        <input type="email" id="newUserEmail" placeholder="例如 user1@qq.com">
+      </div>
+      <div class="input-group">
+        <label>初始密码</label>
+        <input type="password" id="newUserPassword" placeholder="至少 6 位字符">
+      </div>
+      <button class="action-btn" id="submitNewUserBtn">创建账号</button>
+      <button class="close-btn" id="closeAddUserBtn">取消</button>
+    </div>
+  </div>
+
+  <!-- 历史记录弹窗（仅管理员） -->
+  <div id="historyModal" class="overlay">
+    <div class="history-box">
+      <div class="history-header">
+        <h3 style="color:var(--text-primary);">📜 修改历史记录</h3>
+        <button class="btn" id="closeHistoryBtn">关闭</button>
+      </div>
+      <div class="history-list" id="historyList"></div>
+    </div>
+  </div>
+
+  <!-- 主界面 -->
+  <div class="container">
+    <header>
+      <div class="header-left">
+        <h1>📓 笔记本</h1>
+        <span class="badge" id="userBadge">未登录</span>
+      </div>
+      <div class="header-buttons">
+        <div class="status-btn" id="statusBtn">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusText">连接中…</span>
+        </div>
+        <button class="btn" id="addUserBtn" style="display: none;">➕ 添加用户</button>
+        <button class="btn" id="historyBtn" style="display: none;">📜 历史</button>
+        <button class="btn" id="themeToggle"><span id="themeIcon">🌙</span> <span id="themeText">夜间</span></button>
+        <button class="btn" id="logoutBtn" style="display: none;">退出</button>
+      </div>
+    </header>
+
+    <div class="grid" id="noteGrid">
+      <!-- 静态卡片 -->
+      <div class="card">
+        <h2><span class="icon">🔢</span> 进制转换</h2>
+        <ul class="note-list">
+          <li><span class="bullet">•</span><span class="content"><strong>任意进制转十进制</strong>：乘权相加，整数和小数皆适用</span></li>
+          <li><span class="bullet">•</span><span class="content"><strong>十进制转任意进制</strong>：整数部分短除法（除目标进制，记录余数，倒写）；小数部分乘权取整</span></li>
+          <li><span class="bullet">•</span><span class="content"><strong>任意进制转任意进制</strong>：先转十进制</span></li>
+          <li><span class="bullet">•</span><span class="content"><strong>二进制 → 十六进制</strong>：从右向左，四位一组，每组转一位十六进制</span></li>
+          <li><span class="bullet">•</span><span class="content"><strong>十六进制 → 二进制</strong>：每一位十六进制转四位二进制，不足补零（8421口诀）</span></li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2><span class="icon">⚙️</span> 编译 / 优化</h2>
+        <div class="section-label">开O2优化</div>
+        <pre>-std=c++14 -O2 -Wall</pre>
+        <div class="divider"></div>
+        <div class="section-label">最大公因数</div>
+        <code class="mono">__gcd(a, b);</code>
+        <div class="divider"></div>
+        <div class="section-label">关同步</div>
+        <pre>ios::sync_with_stdio(0);
+cout.tie(0);
+cin.tie(0);</pre>
+      </div>
+      <div class="card">
+        <h2><span class="icon">✨</span> 小技巧</h2>
+        <div class="section-label">大数求平均值</div>
+        <code class="mono">(a / 2) + (b / 2) + (a &amp; b &amp; 1);</code>
+        <div class="divider"></div>
+        <div class="section-label">res的二进制中1的数量 (GCC)</div>
+        <code class="mono">__builtin_popcount(res);</code>
+      </div>
+    </div>
+
+    <div class="add-area" id="addArea">
+      <p>✏️ 点击下方按钮添加新卡片（管理员/普通用户可用）</p>
+      <button class="add-btn" id="addCardBtn">＋ 添加卡片</button>
+      <span class="hint">所有修改会自动保存到云端，多台电脑实时同步</span>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">提示</div>
+
+  <!-- Supabase SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- 核心业务逻辑 -->
+  <script src="app.js"></script>
+</body>
+</html>
