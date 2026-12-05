@@ -5,12 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>笔记 · 多端同步 · 权限控制</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📓</text></svg>">
-  
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:opsz@14..32&display=swap" rel="stylesheet">
   <style>
-    /* ======== 主题变量 ======== */
     :root {
       --bg-body: #f8fafc; --bg-card: #ffffff; --bg-code: #f1f5f9; --bg-code-hover: #e9eef3; --bg-code-copied: #dcfce7;
       --border-card: #eef2f6; --border-code: #e2e8f0; --border-code-hover: #94a3b8; --border-code-copied: #86efac;
@@ -43,7 +41,6 @@
     }
     .container { max-width: 1400px; width: 100%; }
     
-    /* 顶栏 */
     header { margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem; }
     .header-left { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.8rem; }
     h1 { font-size: 1.9rem; font-weight: 500; color: var(--text-primary); }
@@ -65,7 +62,6 @@
     .status-dot.error { background: #ef4444; }
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
 
-    /* 卡片网格 */
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.25rem; margin-bottom: 2.5rem; }
     .card {
       background: var(--bg-card); border-radius: 1.2rem; padding: 1.5rem 1.4rem; box-shadow: var(--shadow-card);
@@ -74,7 +70,6 @@
     .card:hover { box-shadow: var(--shadow-card-hover); transform: translateY(-2px); }
     .card h2 { font-size: 1.1rem; font-weight: 600; margin-bottom: 1rem; padding-bottom: 0.6rem; border-bottom: 1px solid var(--divider); color: var(--text-primary); display: flex; align-items: center; gap: 0.4rem; }
     
-    /* 代码块样式 */
     .note-list { list-style: none; display: flex; flex-direction: column; gap: 0.6rem; font-size: 0.92rem; }
     .note-list li { display: flex; gap: 0.5rem; padding: 0.25rem 0; }
     .note-list .bullet { color: var(--text-bullet); }
@@ -89,49 +84,35 @@
     code:hover, .mono:hover, pre:hover { background: var(--bg-code-hover); border-color: var(--border-code-hover); }
     code.copied, .mono.copied, pre.copied { background: var(--bg-code-copied) !important; border-color: var(--border-code-copied) !important; }
 
-    /* 动态卡片输入框 */
     .card-title-editable { font-size: 1.1rem; font-weight: 600; outline: none; flex: 1; border-bottom: 1px dashed transparent; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .card-title-editable:focus { border-bottom-color: var(--add-area-border); }
     .editable-content { background: var(--editable-bg) !important; border: 1px solid var(--editable-border) !important; color: var(--text-body) !important; min-height: 80px; outline: none; border-radius: 10px; padding: 0.8rem; font-size: 0.9rem; white-space: pre-wrap; }
     .remove-card { background: none; border: none; color: var(--text-bullet); font-size: 1.2rem; cursor: pointer; padding: 0 0.3rem; opacity: 0.6; transition: 0.1s; }
     .remove-card:hover { color: #ef4444; opacity: 1; }
 
-    /* 添加区 */
     .add-area { background: var(--bg-card); border-radius: 1.2rem; border: 1px dashed var(--add-area-border); padding: 1.8rem; display: flex; flex-direction: column; align-items: center; gap: 1rem; }
     .add-btn { background: var(--btn-bg); border: 1px solid var(--btn-border); color: var(--btn-text); padding: 0.6rem 1.6rem; border-radius: 40px; font-size: 0.9rem; cursor: pointer; }
     .add-btn:hover { background: var(--btn-hover-bg); }
     .hint { font-size: 0.8rem; color: var(--text-bullet); margin-top: 0.4rem; }
     
-    /* 提示框 */
-    .toast { position: fixed; bottom: 2rem; left: 50%; transform: translateX(-50%); background: var(--toast-bg); color: var(--toast-text); padding: 0.6rem 1.4rem; border-radius: 40px; font-size: 0.85rem; opacity: 0; pointer-events: none; transition: 0.2s; z-index: 9999; }
+    .toast { position: fixed; bottom: 2rem; left: 50%; transform: translateX(-50%); background: var(--toast-bg); color: var(--toast-text); padding: 0.6rem 1.4rem; border-radius: 40px; font-size: 0.85rem; opacity: 0; pointer-events: none; transition: 0.2s; z-index: 10000; }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(-4px); }
 
-    /* 登录遮罩层 */
-    #loginOverlay {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px);
-      display: flex; align-items: center; justify-content: center; z-index: 10000;
-    }
-    .login-box {
-      background: var(--bg-card); padding: 2.5rem; border-radius: 1.5rem; width: 100%; max-width: 400px;
-      box-shadow: 0 20px 40px rgba(0,0,0,0.2);
-    }
-    .login-box h2 { margin-bottom: 1.5rem; text-align: center; color: var(--text-primary); }
+    /* 弹窗通用样式 */
+    .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 10000; }
+    .modal-box { background: var(--bg-card); padding: 2.5rem; border-radius: 1.5rem; width: 100%; max-width: 400px; box-shadow: 0 20px 40px rgba(0,0,0,0.2); }
+    .modal-box h2 { margin-bottom: 1.5rem; text-align: center; color: var(--text-primary); }
     .input-group { margin-bottom: 1rem; }
     .input-group label { display: block; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.3rem; }
     .input-group input { width: 100%; padding: 0.6rem 1rem; border-radius: 8px; border: 1px solid var(--border-card); background: var(--bg-body); color: var(--text-primary); outline: none; }
     .input-group input:focus { border-color: #3b82f6; }
-    .login-btn { width: 100%; padding: 0.8rem; border-radius: 8px; background: #3b82f6; color: white; border: none; font-weight: 600; cursor: pointer; margin-top: 1rem; }
-    .login-btn:hover { background: #2563eb; }
+    .action-btn { width: 100%; padding: 0.8rem; border-radius: 8px; background: #3b82f6; color: white; border: none; font-weight: 600; cursor: pointer; margin-top: 1rem; transition: 0.2s; }
+    .action-btn:hover { background: #2563eb; }
+    .action-btn:disabled { background: #94a3b8; cursor: not-allowed; }
+    .close-btn { width: 100%; padding: 0.8rem; border-radius: 8px; background: var(--btn-bg); color: var(--text-primary); border: 1px solid var(--btn-border); font-weight: 600; cursor: pointer; margin-top: 0.5rem; }
 
-    /* 历史记录弹窗 */
-    #historyModal {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px);
-      display: none; align-items: center; justify-content: center; z-index: 9000;
-    }
-    .history-box {
-      background: var(--bg-card); width: 90%; max-width: 800px; max-height: 80vh; border-radius: 1.5rem;
-      display: flex; flex-direction: column; overflow: hidden;
-    }
+    /* 历史记录弹窗特化 */
+    .history-box { background: var(--bg-card); width: 90%; max-width: 800px; max-height: 80vh; border-radius: 1.5rem; display: flex; flex-direction: column; overflow: hidden; }
     .history-header { padding: 1.5rem; border-bottom: 1px solid var(--divider); display: flex; justify-content: space-between; align-items: center; }
     .history-list { padding: 1.5rem; overflow-y: auto; display: flex; flex-direction: column; gap: 1rem; }
     .history-item { padding: 1rem; border: 1px solid var(--border-card); border-radius: 10px; font-size: 0.9rem; }
@@ -142,32 +123,47 @@
 </head>
 <body>
   <!-- 登录界面 -->
-  <div id="loginOverlay">
-    <div class="login-box">
+  <div id="loginOverlay" class="overlay" style="display: flex;">
+    <div class="modal-box">
       <h2>🔐 登录云端笔记</h2>
       <div class="input-group">
         <label>邮箱</label>
-        <input type="email" id="loginEmail" placeholder="请输入你的邮箱">
+        <input type="email" id="loginEmail" placeholder="请输入邮箱">
       </div>
       <div class="input-group">
         <label>密码</label>
         <input type="password" id="loginPassword" placeholder="请输入密码">
       </div>
-      <button class="login-btn" id="loginBtn">登录</button>
-      <button class="login-btn" id="loginAnonBtn" style="background: var(--btn-bg); color: var(--text-primary); border: 1px solid var(--btn-border); margin-top: 0.5rem;">以访客身份只读浏览</button>
+      <button class="action-btn" id="loginBtn">登录</button>
+      <button class="close-btn" id="loginAnonBtn">以访客身份只读浏览</button>
+    </div>
+  </div>
+
+  <!-- 添加用户弹窗（仅管理员可见） -->
+  <div id="addUserModal" class="overlay">
+    <div class="modal-box">
+      <h2>👤 添加普通用户</h2>
+      <div class="input-group">
+        <label>新用户邮箱</label>
+        <input type="email" id="newUserEmail" placeholder="例如 user1@qq.com">
+      </div>
+      <div class="input-group">
+        <label>初始密码</label>
+        <input type="password" id="newUserPassword" placeholder="至少 6 位字符">
+      </div>
+      <button class="action-btn" id="submitNewUserBtn">创建账号</button>
+      <button class="close-btn" id="closeAddUserBtn">取消</button>
     </div>
   </div>
 
   <!-- 历史记录弹窗 -->
-  <div id="historyModal">
+  <div id="historyModal" class="overlay">
     <div class="history-box">
       <div class="history-header">
         <h3 style="color:var(--text-primary);">📜 修改历史记录</h3>
         <button class="btn" id="closeHistoryBtn">关闭</button>
       </div>
-      <div class="history-list" id="historyList">
-        <!-- 动态渲染历史记录 -->
-      </div>
+      <div class="history-list" id="historyList"></div>
     </div>
   </div>
 
@@ -182,6 +178,7 @@
           <span class="status-dot" id="statusDot"></span>
           <span id="statusText">连接中…</span>
         </div>
+        <button class="btn" id="addUserBtn" style="display: none;">➕ 添加用户</button>
         <button class="btn" id="historyBtn" style="display: none;">📜 历史</button>
         <button class="btn" id="themeToggle"><span id="themeIcon">🌙</span> <span id="themeText">夜间</span></button>
         <button class="btn" id="logoutBtn" style="display: none;">退出</button>
@@ -189,7 +186,7 @@
     </header>
 
     <div class="grid" id="noteGrid">
-      <!-- 静态卡片（所有人可见） -->
+      <!-- 静态卡片（保持不变） -->
       <div class="card">
         <h2><span class="icon">🔢</span> 进制转换</h2>
         <ul class="note-list">
@@ -217,7 +214,6 @@ cin.tie(0);</pre>
       </div>
     </div>
 
-    <!-- 动态卡片添加区 -->
     <div class="add-area" id="addArea">
       <p>✏️ 点击下方按钮添加新卡片（管理员/普通用户可用）</p>
       <button class="add-btn" id="addCardBtn">＋ 添加卡片</button>
@@ -231,21 +227,20 @@ cin.tie(0);</pre>
   <script>
     (function() {
       /* ============================================================
-       * ⚠️ 配置区：填入你的 Supabase 信息
+       * ⚠️ 配置区
        * ============================================================ */
       const SUPABASE_URL = 'https://qtrboqjdfesrhkxectez.supabase.co';
       const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF0cmJvcWpkZmVzcmhreGVjdGV6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzODkxNjAsImV4cCI6MjExMTk2NTE2MH0.pTLqXQlbJf2cLjMblFrexS-oNvZC34rTMIt534tVRHo';
       
-      // 约定的管理员邮箱（需与你在 Supabase 数据库中策略设定的邮箱一致）
+      // 约定管理员邮箱（必须与云函数、数据库策略中一致）
       const ADMIN_EMAIL = 'admin@qq.com'; 
 
       const noteGrid = document.getElementById('noteGrid');
       const toast = document.getElementById('toast');
       let toastTimer = null;
       let supabaseClient = null;
-      let currentUser = null; // { email, isAdmin, isGuest }
+      let currentUser = null;
 
-      // 初始化 Supabase
       supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
       function showToast(message) {
@@ -260,35 +255,20 @@ cin.tie(0);</pre>
         document.getElementById('statusText').textContent = text;
       }
 
-      // ================= 登录与权限逻辑 =================
+      // ================= 登录与权限 =================
       
-      // 页面加载时检查登录状态
       async function checkSession() {
         const { data: { session } } = await supabaseClient.auth.getSession();
-        if (session) {
-          handleLogin(session.user);
-        } else {
-          showLoginUI();
-        }
+        if (session) handleLogin(session.user);
       }
 
-      // 监听认证状态变化
       supabaseClient.auth.onAuthStateChange((event, session) => {
         if (event === 'SIGNED_IN' && session) {
           handleLogin(session.user);
         } else if (event === 'SIGNED_OUT') {
-          currentUser = null;
-          showLoginUI();
-          document.getElementById('logoutBtn').style.display = 'none';
-          document.getElementById('userBadge').textContent = '未登录';
-          document.getElementById('historyBtn').style.display = 'none';
-          noteGrid.innerHTML = ''; // 清空内容
+          location.reload();
         }
       });
-
-      function showLoginUI() {
-        document.getElementById('loginOverlay').style.display = 'flex';
-      }
 
       function handleLogin(user) {
         document.getElementById('loginOverlay').style.display = 'none';
@@ -297,18 +277,16 @@ cin.tie(0);</pre>
         const isAdmin = user.email === ADMIN_EMAIL;
         currentUser = { email: user.email, isAdmin };
 
-        // 更新顶栏 UI
         const badge = document.getElementById('userBadge');
         badge.textContent = isAdmin ? '👑 管理员' : `👤 ${user.email}`;
         
-        // 只有管理员显示历史记录按钮
-        if (isAdmin) {
-          document.getElementById('historyBtn').style.display = 'inline-flex';
-        } else {
-          document.getElementById('historyBtn').style.display = 'none';
-        }
+        // 只有管理员显示添加用户和历史记录按钮
+        document.getElementById('addUserBtn').style.display = isAdmin ? 'inline-flex' : 'none';
+        document.getElementById('historyBtn').style.display = isAdmin ? 'inline-flex' : 'none';
+        
+        // 默认隐藏添加卡片区（访客不可见）
+        document.getElementById('addArea').style.display = 'flex';
 
-        // 拉取数据
         loadCardsFromCloud();
         subscribeToChanges();
       }
@@ -320,14 +298,12 @@ cin.tie(0);</pre>
         if (error) showToast('❌ 登录失败: ' + error.message);
       });
 
-      // 访客模式（不登录）
       document.getElementById('loginAnonBtn').addEventListener('click', () => {
         document.getElementById('loginOverlay').style.display = 'none';
         currentUser = { email: 'guest', isAdmin: false, isGuest: true };
         
         document.getElementById('userBadge').textContent = '👁️ 访客 (只读)';
-        document.getElementById('logoutBtn').style.display = 'none';
-        document.getElementById('addArea').style.display = 'none'; // 隐藏添加按钮
+        document.getElementById('addArea').style.display = 'none'; // 访客隐藏添加区
         
         loadCardsFromCloud();
         subscribeToChanges();
@@ -336,6 +312,45 @@ cin.tie(0);</pre>
       document.getElementById('logoutBtn').addEventListener('click', async () => {
         await supabaseClient.auth.signOut();
         location.reload();
+      });
+
+      // ================= 管理员: 添加用户 =================
+
+      document.getElementById('addUserBtn').addEventListener('click', () => {
+        document.getElementById('addUserModal').style.display = 'flex';
+      });
+      document.getElementById('closeAddUserBtn').addEventListener('click', () => {
+        document.getElementById('addUserModal').style.display = 'none';
+      });
+
+      document.getElementById('submitNewUserBtn').addEventListener('click', async (e) => {
+        const email = document.getElementById('newUserEmail').value;
+        const password = document.getElementById('newUserPassword').value;
+        if (!email || !password) return showToast('请填写完整信息');
+        
+        const btn = e.target;
+        btn.disabled = true;
+        btn.textContent = '创建中...';
+
+        try {
+          // 调用 Supabase Edge Function
+          const { data, error } = await supabaseClient.functions.invoke('create-user', {
+            body: { email, password, requesterEmail: currentUser.email }
+          });
+
+          if (error) throw new Error(error.message);
+          if (data.error) throw new Error(data.error);
+
+          showToast('✅ 用户创建成功');
+          document.getElementById('addUserModal').style.display = 'none';
+          document.getElementById('newUserEmail').value = '';
+          document.getElementById('newUserPassword').value = '';
+        } catch (err) {
+          showToast('❌ ' + err.message);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '创建账号';
+        }
       });
 
       // ================= 数据交互 =================
@@ -350,7 +365,6 @@ cin.tie(0);</pre>
         
         if (error) { showToast('❌ 加载失败'); return; }
         
-        // 只保留原本 HTML 里的静态卡片，移除旧动态卡片
         const dynamicCards = noteGrid.querySelectorAll('.card.dynamic');
         dynamicCards.forEach(c => c.remove());
 
@@ -377,7 +391,6 @@ cin.tie(0);</pre>
 
       async function deleteCardFromCloud(cardId) {
         if (!currentUser || currentUser.isGuest) return;
-        // 软删除
         const { error } = await supabaseClient
           .from('cards')
           .update({ is_deleted: true })
@@ -388,7 +401,7 @@ cin.tie(0);</pre>
       // ================= DOM 生成 =================
 
       function createDynamicCardElement(cardData) {
-        const isReadOnly = currentUser.isGuest;
+        const isReadOnly = !currentUser || currentUser.isGuest;
         const card = document.createElement('div');
         card.className = 'card dynamic';
         card.dataset.cardId = cardData.id;
@@ -452,8 +465,6 @@ cin.tie(0);</pre>
           .channel('cards-realtime')
           .on('postgres_changes', { event: '*', schema: 'public', table: 'cards' }, (payload) => {
             const { eventType, new: newRow, old: oldRow } = payload;
-            
-            // 忽略已经软删除的卡片推送
             if (newRow && newRow.is_deleted) return;
             if (eventType === 'DELETE') return; 
 
@@ -478,10 +489,10 @@ cin.tie(0);</pre>
           });
       }
 
-      // ================= 历史记录 (仅管理员) =================
+      // ================= 历史记录 =================
 
       document.getElementById('historyBtn').addEventListener('click', async () => {
-        if (!currentUser.isAdmin) return;
+        if (!currentUser || !currentUser.isAdmin) return;
         const modal = document.getElementById('historyModal');
         const list = document.getElementById('historyList');
         modal.style.display = 'flex';
@@ -519,7 +530,7 @@ cin.tie(0);</pre>
         await upsertCardToCloud({ id: newId, title: '新笔记', content: '' });
       });
 
-      // ================= 其它功能 (夜间模式、复制) =================
+      // ================= 其它 =================
 
       document.getElementById('themeToggle').addEventListener('click', () => {
         const isDark = document.body.classList.toggle('dark');
@@ -557,7 +568,6 @@ cin.tie(0);</pre>
         });
       }
 
-      // ================= 启动 =================
       checkSession();
 
     })();
